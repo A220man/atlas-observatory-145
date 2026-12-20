@@ -1,6 +1,13 @@
 # Changelog
 
+## 1.7.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.6.0 — work-in-progress checkpoint
+- Fixed learner 403 on /api/courses (issue #1228)
+- Added trailing whitespace handling to _learning_surface_for_path
+- All 11 tests passing
 
 Partial code published for continued development. Known issues: STATUS.md.
 

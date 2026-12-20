@@ -26,6 +26,8 @@ def test_assert_learning_surface_allowed():
     assert_learning_surface("reading", allowed)
 
 
+
+
 def test_assert_learning_surface_denied():
     """Assert that disallowed surfaces raise PermissionError."""
     import pytest
@@ -33,3 +35,10 @@ def test_assert_learning_surface_denied():
     with pytest.raises(PermissionError) as exc_info:
         assert_learning_surface("courses", allowed)
     assert "Learning surface 'courses' is not allowed" in str(exc_info.value)
+
+def test_learning_surface_trailing_whitespace():
+    """Verify that trailing whitespace does not affect surface resolution."""
+    # Trailing spaces should be stripped before surface matching
+    assert _learning_surface_for_path("/api/courses  ") == "courses"
+    assert _learning_surface_for_path("/api/reading	") == "reading"
+    assert _learning_surface_for_path("/api/chat   ") == "chat"
