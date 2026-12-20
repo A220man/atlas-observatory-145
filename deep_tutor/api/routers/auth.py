@@ -30,6 +30,8 @@ def _learning_surface_for_path(path: str) -> str:
             path = path[:idx]
     if not path.startswith("/"):
         path = "/" + path
+    # Strip trailing whitespace that may be added by API clients/frameworks
+    path = path.rstrip()
 
     # Check exact prefix; order matters for longest match if we extend.
     for prefix, surface in _PATH_TO_SURFACE.items():
