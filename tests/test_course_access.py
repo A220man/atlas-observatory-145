@@ -76,3 +76,22 @@ def test_query_and_fragment_do_not_break_surface_or_enrollment():
     assert_course_access("/api/courses/42?tab=notes", {"42"})
     with pytest.raises(PermissionError):
         assert_course_access("/api/courses/99?tab=notes", {"42"})
+
+
+def test_trailing_slash_handling():
+    # Trailing slash should resolve to courses surface (no 403).
+    allowed = get_allowed_surfaces_for_preset("learner")
+    # Surface resolution must ignore trailing slash (regression for learner 403).
+    assert _learning_surface_for_path("/api/courses/") == "courses"
+    assert _learning_surface_for_path("/api/courses/42/") == "courses"
+    # Course id parsing must ignore trailing slash.
+    assert _split_course_path("/api/courses/42/") == ("42", "")
+    assert _split_course_path("/api/courses/new/") == (None, "new")
+    # Listing with trailing slash should not require enrollment.
+    assert is_enrollment_required("/api/courses/") is False
+    assert is_enrollment_required("/api/courses/42/") is True
+    # An enrolled learner is not wrongly denied because of a trailing slash.
+    assert_course_access("/api/courses/42/", allowed and {"42"})
+    # A non-enrolled learner is denied because of a trailing slash.
+    with pytest.raises(PermissionError):
+        assert_course_access("/api/courses/99/", allowed and {"42"})
