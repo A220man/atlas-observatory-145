@@ -95,3 +95,45 @@ def test_trailing_slash_handling():
     # A non-enrolled learner is denied because of a trailing slash.
     with pytest.raises(PermissionError):
         assert_course_access("/api/courses/99/", allowed and {"42"})
+"""Added combined trailing slash + query/fragment test cases."""
+
+import pytest
+
+from deep_tutor.api.routers.auth import _learning_surface_for_path
+from deep_tutor.api.routers.courses import (
+    _split_course_path,
+    assert_course_access,
+    is_enrollment_required,
+)
+from deep_tutor.multi_user.learning_access import assert_learning_surface
+from deep_tutor.user.policy import get_allowed_surfaces_for_preset
+
+
+def test_query_fragment_with_trailing_slash():
+    """Verify query/fragment stripping works alongside trailing slash (regression)."""
+    allowed = get_allowed_surfaces_for_preset("learner")
+
+    # Surface resolution must ignore query/fragment even with trailing slash
+    assert _learning_surface_for_path("/api/courses/42?tab=notes/") == "courses"
+    assert _learning_surface_for_path("/api/courses#top/") == "courses"
+
+    # Course id parsing must ignore query/fragment even with trailing slash
+    assert _split_course_path("/api/courses/42?tab=notes/") == ("42", "")
+    assert _split_course_path("/api/courses/42/materials#x/") == ("42", "materials")
+
+    # Enrollment check must not be affected by query/fragment + trailing slash
+    assert_course_access("/api/courses/42?tab=notes/", allowed and {"42"})
+    with pytest.raises(PermissionError):
+        assert_course_access("/api/courses/99?tab=notes/", allowed and {"42"})
+
+    # Listing and creation remain open
+    assert_course_access("/api/courses?page=2/", allowed and {"42"})
+    assert_course_access("/api/courses/new/", set())
+
+    # Trailing slash alone still works
+    assert _learning_surface_for_path("/api/courses/") == "courses"
+    assert _learning_surface_for_path("/api/courses/42/") == "courses"
+    assert is_enrollment_required("/api/courses/42/") is True
+    assert_course_access("/api/courses/42/", allowed and {"42"})
+    with pytest.raises(PermissionError):
+        assert_course_access("/api/courses/99/", allowed and {"42"})
